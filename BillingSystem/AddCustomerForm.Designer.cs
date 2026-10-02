@@ -184,7 +184,7 @@
             MaximizeBox = false;
             Name = "AddCustomerForm";
             StartPosition = FormStartPosition.CenterScreen;
-            Text = "Billing System v1.0 - Add Customer (F.U.)";
+            Text = "Billing System - Add Customer";
             Load += AddCustomerForm_Load;
             ResumeLayout(false);
             PerformLayout();

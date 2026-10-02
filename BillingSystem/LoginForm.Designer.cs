@@ -122,7 +122,7 @@
             MaximizeBox = false;
             Name = "LoginForm";
             StartPosition = FormStartPosition.CenterScreen;
-            Text = "Billing System v1.0 - Login (A.B.)";
+            Text = "Billing System - Login";
             Load += LoginForm_Load;
             ResumeLayout(false);
             PerformLayout();
