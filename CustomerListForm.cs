@@ -86,6 +86,7 @@ namespace BillingSystem
         {
             // Ignore double-clicking the header row
             if (e.RowIndex < 0) return;
+                return;
             MessageBox.Show("Double-click event triggered!");
             OpenEditForm();
         }
