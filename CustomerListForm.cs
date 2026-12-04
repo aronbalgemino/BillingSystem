@@ -13,6 +13,7 @@ using ClosedXML.Excel;
 using PdfSharp.Pdf;
 using PdfSharp.Drawing;
 using PdfSharp.Fonts;
+using BillingSystem.Utils;
 
 namespace BillingSystem
 {
@@ -21,7 +22,10 @@ namespace BillingSystem
         public CustomerListForm()
         {
             InitializeComponent();
+            ApplyTheme();
             LoadCustomers();
+            ApplyPermissions();
+            InitStatusStrip();
             ConfigureDataGridView();
 
         }
@@ -44,6 +48,7 @@ namespace BillingSystem
         // Stores the CustomerID of the currently selected row.
         // 0 means no customer is currently selected.
         private int _selectedCustomerId = 0;
+        private bool _canEdit = true;
         private bool _isLoadingCustomers = false;
         private bool _hasUserSelectedCustomer = false;
         private void dgvCustomers_SelectionChanged(object sender, EventArgs e)
@@ -86,7 +91,13 @@ namespace BillingSystem
         {
             // Ignore double-clicking the header row
             if (e.RowIndex < 0) return;
+
+            if (!_canEdit)
+            {
+                MessageBox.Show("You do not have permission to edit customers.",
+                "Access Denied", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
+            }
             MessageBox.Show("Double-click event triggered!");
             OpenEditForm();
         }
@@ -251,6 +262,8 @@ namespace BillingSystem
             dgvCustomers.AllowUserToAddRows = false;
 
             dgvCustomers.RowHeadersVisible = false;
+
+            dgvCustomers.Columns["Status"].DataPropertyName = "Status";
         }
 
         private void btnDelete_Click(object sender, EventArgs e)
@@ -285,6 +298,10 @@ namespace BillingSystem
         private void btnAnalytics_Click(object sender, EventArgs e)
         {
             frmAnalytics analytics = new frmAnalytics();
+
+            AuditLogger.Log("VIEW_ANALYTICS",
+                $"{AppSession.CurrentUsername} opened the Analytics Dashboard.");
+
             analytics.ShowDialog();
         }
         private void ExportToExcel()
@@ -325,6 +342,8 @@ namespace BillingSystem
                         if (saveFileDialog.ShowDialog() == DialogResult.OK)
                         {
                             workbook.SaveAs(saveFileDialog.FileName);
+                            AuditLogger.Log("EXPORT_EXCEL",
+                            $"{AppSession.CurrentUsername} exported customer list to Excel.");
 
                             MessageBox.Show(
                                 "Customer list exported successfully!",
@@ -498,6 +517,9 @@ namespace BillingSystem
                         {
                             document.Save(saveFileDialog.FileName);
 
+                            AuditLogger.Log("EXPORT_PDF",
+                                $"{AppSession.CurrentUsername} exported customer list to PDF.");
+
                             MessageBox.Show(
                                 "Customer list exported successfully to PDF!",
                                 "Success",
@@ -520,6 +542,185 @@ namespace BillingSystem
         private void btnExportPdf_Click(object sender, EventArgs e)
         {
             ExportToPdf();
+        }
+        private void btnLogout_Click(object sender, EventArgs e)
+        {
+            AuditLogger.Log("LOGOUT",
+                $"{AppSession.CurrentFullName} logged out.");
+
+            AppSession.Clear();
+
+            LoginForm loginForm = new LoginForm();
+            loginForm.Show();
+
+            this.Close();
+        }
+
+        private void btnAuditLog_Click(object sender, EventArgs e)
+        {
+            frmAuditLogs auditForm = new frmAuditLogs();
+            auditForm.ShowDialog(this);
+        }
+
+        private void btnManagePermissions_Click(object sender, EventArgs e)
+        {
+            frmManagePermissions permForm = new frmManagePermissions();
+            permForm.ShowDialog(this);
+        }
+        private void ApplyPermissions()
+        {
+            try
+            {
+                using (var conn = DatabaseConnection.GetConnection())
+                {
+                    conn.Open();
+
+                    string sql = @"SELECT PermissionName, IsAllowed
+                           FROM UserPermissions
+                           WHERE Role = @Role;";
+
+                    using (var cmd = new MySqlCommand(sql, conn))
+                    {
+                        cmd.Parameters.AddWithValue("@Role",
+                            AppSession.CurrentRole);
+
+                        using (var reader = cmd.ExecuteReader())
+                        {
+                            while (reader.Read())
+                            {
+                                string permName =
+                                    reader.GetString("PermissionName");
+
+                                bool isAllowed =
+                                    reader.GetBoolean("IsAllowed");
+
+                                switch (permName)
+                                {
+                                    case "AddCustomer":
+                                        btnAdd.Enabled = isAllowed;
+                                        break;
+
+                                    case "EditCustomer":
+                                        _canEdit = isAllowed;
+                                        break;
+
+                                    case "DeleteCustomer":
+                                        btnDelete.Enabled = isAllowed;
+                                        break;
+
+                                    case "Analytics":
+                                        btnAnalytics.Enabled = isAllowed;
+                                        break;
+
+                                    case "ExportExcel":
+                                        btnExportExcel.Enabled = isAllowed;
+                                        break;
+
+                                    case "ExportPdf":
+                                        btnExportPdf.Enabled = isAllowed;
+                                        break;
+
+                                    case "AuditLogs":
+                                        btnAuditLog.Enabled = isAllowed;
+                                        break;
+
+                                    case "ManagePermissions":
+                                        btnManagePermissions.Enabled = isAllowed;
+                                        break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error loading permissions:\n{ex.Message}",
+                    "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void statusTimer_Tick(object sender, EventArgs e)
+        {
+            UpdateClock();
+        }
+        private void UpdateClock()
+        {
+            lblStatusTime.Text = DateTime.Now.ToString("dddd, MMMM dd yyyy hh:mm:ss tt");
+        }
+        private void InitStatusStrip()
+        {
+            lblStatusUser.Text =
+                $"User: {AppSession.CurrentFullName} | Role: {AppSession.CurrentRole}";
+
+            UpdateClock();
+        }
+        private void ApplyTheme()
+        {
+            // Form background
+            this.BackColor = AppTheme.BackgroundColor;
+
+            // Action buttons
+            btnAdd.BackColor = AppTheme.SuccessColor;
+            btnAdd.ForeColor = Color.White;
+
+            btnDelete.BackColor = AppTheme.DangerColor;
+            btnDelete.ForeColor = Color.White;
+
+            btnAnalytics.BackColor = AppTheme.PrimaryColor;
+            btnAnalytics.ForeColor = Color.White;
+
+            btnExportExcel.BackColor = AppTheme.SecondaryColor;
+            btnExportExcel.ForeColor = Color.White;
+
+            btnExportPdf.BackColor = AppTheme.SecondaryColor;
+            btnExportPdf.ForeColor = Color.White;
+
+            btnAuditLog.BackColor = AppTheme.SecondaryColor;
+            btnAuditLog.ForeColor = Color.White;
+
+            btnManagePermissions.BackColor = AppTheme.DangerColor;
+            btnManagePermissions.ForeColor = Color.White;
+
+            // DataGridView header colors
+            dgvCustomers.ColumnHeadersDefaultCellStyle.BackColor =
+                AppTheme.PrimaryColor;
+            dgvCustomers.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+            dgvCustomers.ColumnHeadersDefaultCellStyle.Font =
+                new Font("Segoe UI", 9f, FontStyle.Bold);
+
+            // Alternating row colors
+            dgvCustomers.AlternatingRowsDefaultCellStyle.BackColor =
+                AppTheme.GridRowAlt;
+        }
+
+        private void dgvCustomers_CellFormatting(object sender,
+    DataGridViewCellFormattingEventArgs e)
+        {
+            // Skip the header row
+            if (e.RowIndex < 0) return;
+
+            // Read Status from the data behind this row
+            var rowData = dgvCustomers.Rows[e.RowIndex].DataBoundItem as DataRowView;
+            string status = rowData?["Status"]?.ToString() ?? "";
+
+            if (status == "Inactive")
+            {
+                // The whole row turns light red
+                e.CellStyle.BackColor = AppTheme.InactiveRowColor;
+            }
+            else if (status == "Active" &&
+                     dgvCustomers.Columns[e.ColumnIndex].DataPropertyName == "Status")
+            {
+                // Only the Status cell turns light green
+                e.CellStyle.BackColor = AppTheme.ActiveRowColor;
+            }
+        }
+
+        private void btnChangePassword_Click(object sender, EventArgs e)
+        {
+            frmChangePassword changePasswordForm = new frmChangePassword();
+            changePasswordForm.ShowDialog();
         }
     }
 }
