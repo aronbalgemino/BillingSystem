@@ -722,5 +722,38 @@ namespace BillingSystem
             frmChangePassword changePasswordForm = new frmChangePassword();
             changePasswordForm.ShowDialog();
         }
+
+        private void btnViewBilling_Click(object sender, EventArgs e)
+        {
+            if (_selectedCustomerId == 0 || !_hasUserSelectedCustomer)
+            {
+                MessageBox.Show(
+                    "Please select a customer first.",
+                    "No Customer Selected",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+
+                return;
+            }
+
+            using (frmBillingHistory billingForm =
+                   new frmBillingHistory(_selectedCustomerId))
+            {
+                billingForm.ShowDialog(this);
+            }
+        }
+
+        private void dgvCustomers_CellClick(object sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex < 0)
+                return;
+
+            _selectedCustomerId = Convert.ToInt32(
+                dgvCustomers.Rows[e.RowIndex].Cells["CustomerID"].Value
+            );
+
+            _hasUserSelectedCustomer = true;
+        }
     }
 }
