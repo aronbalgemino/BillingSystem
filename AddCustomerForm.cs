@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using BillingSystem.Utils;
 
 using MySql.Data.MySqlClient;
 using BillingSystem.Database;
@@ -147,10 +148,51 @@ namespace BillingSystem
             return true;
         }
 
+
         private void InsertCustomer()
         {
-            // Put your original INSERT try-catch code from Activity 3 here.
+            try
+            {
+                using (var conn = DatabaseConnection.GetConnection())
+                {
+                    conn.Open();
+
+                    string sql = @"INSERT INTO Customers
+                (FullName, Address, ContactNumber, Email, Balance)
+                VALUES
+                (@FullName, @Address, @ContactNumber, @Email, @Balance);";
+
+                    using (var cmd = new MySqlCommand(sql, conn))
+                    {
+                        cmd.Parameters.AddWithValue("@FullName", txtFullName.Text.Trim());
+                        cmd.Parameters.AddWithValue("@Address", txtAddress.Text.Trim());
+                        cmd.Parameters.AddWithValue("@ContactNumber", txtContact.Text.Trim());
+                        cmd.Parameters.AddWithValue("@Email", txtEmail.Text.Trim());
+                        cmd.Parameters.AddWithValue("@Balance", decimal.Parse(txtBalance.Text));
+
+                        int rowsAffected = cmd.ExecuteNonQuery();
+
+                        if (rowsAffected > 0)
+                        {
+                            AuditLogger.Log("ADD_CUSTOMER",
+                                $"New customer '{txtFullName.Text.Trim()}' added by {AppSession.CurrentFullName}.");
+
+                            MessageBox.Show("Customer added successfully!",
+                                "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                            this.Close();
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    $"Error adding customer:\n{ex.Message}",
+                    "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
+
         private void UpdateCustomer()
         {
             try
@@ -193,6 +235,10 @@ namespace BillingSystem
 
                         if (rowsAffected > 0)
                         {
+                            AuditLogger.Log(
+                                "UPDATE_CUSTOMER",
+                                $"{AppSession.CurrentFullName} updated customer ID {_editCustomerId}."
+                        );
                             MessageBox.Show(
                                 "Customer updated successfully.",
                                 "Updated",
@@ -246,5 +292,10 @@ namespace BillingSystem
             txtBalance.Text = "0.00";
             txtFullName.Focus();
         }
-    }
+
+        private void btnBack_Click(object sender, EventArgs e)
+        {
+            this.Close();
         }
+    }
+}

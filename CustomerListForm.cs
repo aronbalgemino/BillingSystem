@@ -176,6 +176,8 @@ namespace BillingSystem
                         {
                             DataTable dt = new DataTable();
                             adapter.Fill(dt);
+
+                            dgvCustomers.DataSource = dt;
                         }
                     }
                 }
@@ -564,6 +566,17 @@ namespace BillingSystem
 
         private void btnManagePermissions_Click(object sender, EventArgs e)
         {
+           if(AppSession.CurrentRole != "Admin")
+            {
+                MessageBox.Show(
+                    "You do not have permission to manage permissions.",
+                    "Access Denied",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+                return;
+            }
+
             frmManagePermissions permForm = new frmManagePermissions();
             permForm.ShowDialog(this);
         }

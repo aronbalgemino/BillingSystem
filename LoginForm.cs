@@ -2,6 +2,7 @@ using System;
 using System.Windows.Forms;
 using MySql.Data.MySqlClient;
 using BillingSystem.Database;
+using BillingSystem.Utils;
 
 namespace BillingSystem
 {
@@ -45,6 +46,17 @@ namespace BillingSystem
                         {
                             if (reader.Read())
                             {
+                                // Store logged-in user information
+                                AppSession.CurrentUserID = reader.GetInt32("UserID");
+                                AppSession.CurrentUsername = txtUsername.Text.Trim();
+                                AppSession.CurrentFullName = reader.GetString("FullName");
+                                AppSession.CurrentRole = reader.GetString("Role");
+
+                                // Record login in AuditLogs
+                                AuditLogger.Log("LOGIN",
+                                    $"{AppSession.CurrentFullName} ({AppSession.CurrentRole}) logged in.");
+
+                                // Open Customer List Form
                                 CustomerListForm listForm = new CustomerListForm();
                                 listForm.Show();
                                 this.Hide();
