@@ -18,15 +18,8 @@
             <!-- Customer Picker -->
             <Label Text="Customer" FontAttributes="Bold" FontSize="14"/>
             <Picker x:Name="pickerCustomer"
-                    Title="Select a Customer"
-                    FontSize="14">
-                <Picker.Items>
-                    <x:String>Juan Dela Cruz</x:String>
-                    <x:String>Maria Santos</x:String>
-                    <x:String>Pedro Reyes</x:String>
-                    <x:String>Ana Lopez</x:String>
-                </Picker.Items>
-            </Picker>
+        Title="Select a Customer"
+        FontSize="14"/>
 
             <!-- Billing Month -->
             <Label Text="Billing Month" FontAttributes="Bold" FontSize="14"/>
